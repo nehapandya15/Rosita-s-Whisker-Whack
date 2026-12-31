@@ -11,8 +11,9 @@ public class MouseController : MonoBehaviour
     [SerializeField] private float stayUpTime = 1f;
     [SerializeField] private Color hitColor = Color.red;
     [SerializeField] private float hitPauseTime = 0.15f;
+    [SerializeField] private Vector3 squashScale = new Vector3(1.2f,0.6f,1f);
 
-    private Vector3 hiddenPos, upPos;
+    private Vector3 hiddenPos, upPos, normalScale;
     private Collider2D col;
     private Camera cam;
     private int score;
@@ -30,6 +31,7 @@ public class MouseController : MonoBehaviour
         cam = Camera.main;
         sr =  GetComponent<SpriteRenderer>();
         normalColor = sr.color;
+        normalScale = transform.localScale;
         StartCoroutine(PopRoutine());
         
     }
@@ -47,6 +49,7 @@ public class MouseController : MonoBehaviour
         {
             state = MouseState.Hit;
             sr.color = hitColor;
+            transform.localScale = Vector3.Scale(normalScale, squashScale);
             score++;
             Debug.Log("Hit! Scrore: "+score);
         }
@@ -56,6 +59,7 @@ public class MouseController : MonoBehaviour
         while (true)
         {
             sr.color = normalColor;
+            transform.localScale = normalScale;
             state = MouseState.Rising;
             yield return MoveTo(upPos);
 
