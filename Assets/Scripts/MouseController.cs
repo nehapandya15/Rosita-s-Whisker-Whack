@@ -2,17 +2,24 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public enum MouseState { Hidden, Rising, Up, Hit, Hiding }
+
 public class MouseController : MonoBehaviour
 {
     [SerializeField] private float riseHeight = 0.8f;
     [SerializeField] private float moveTime = 0.25f;
     [SerializeField] private float stayUpTime = 1f;
+    [SerializeField] private Color hitColor = Color.red;
+    [SerializeField] private float hitPauseTime = 0.15f;
 
     private Vector3 hiddenPos, upPos;
-    private bool isUp, wasHit;
     private Collider2D col;
     private Camera cam;
     private int score;
+
+    private MouseState state = MouseState.Hidden;
+    private SpriteRenderer sr;
+    private Color normalColor;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -21,6 +28,8 @@ public class MouseController : MonoBehaviour
         upPos = hiddenPos + Vector3.up * riseHeight;
         col = GetComponent<Collider2D>();
         cam = Camera.main;
+        sr =  GetComponent<SpriteRenderer>();
+        normalColor = sr.color;
         StartCoroutine(PopRoutine());
         
     }
@@ -28,14 +37,16 @@ public class MouseController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if(state != MouseState.Up) return;
+
         var pointer = Pointer.current;
         if (pointer == null || !pointer.press.wasPressedThisFrame) return;
-        if (!isUp || wasHit) return;
 
         Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
         if (col.OverlapPoint(world))
         {
-            wasHit = true;
+            state = MouseState.Hit;
+            sr.color = hitColor;
             score++;
             Debug.Log("Hit! Scrore: "+score);
         }
@@ -44,17 +55,26 @@ public class MouseController : MonoBehaviour
     IEnumerator PopRoutine(){
         while (true)
         {
-            wasHit = false;
+            sr.color = normalColor;
+            state = MouseState.Rising;
             yield return MoveTo(upPos);
-            isUp = true;
+
+            state = MouseState.Up;
             float t = 0f;
-            while(t < stayUpTime && !wasHit){
-                t += Time.deltaTime; 
+            while (t < stayUpTime && state == MouseState.Up)
+            {
+                t += Time.deltaTime;
                 yield return null;
             }
-            isUp = false;
+
+            if (state == MouseState.Hit)
+                yield return new WaitForSeconds(hitPauseTime);
+
+            state = MouseState.Hiding;
             yield return MoveTo(hiddenPos);
-            yield return new WaitForSeconds(Random.Range(0.5f,1.5f));
+
+            state = MouseState.Hidden;
+            yield return new WaitForSeconds(Random.Range(0.5f, 1.5f));
         }
     }
 
